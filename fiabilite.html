@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nord Expé — Fiabilité des modèles</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#202020);--panel:light-dark(#f2f2f2,#262626);--ink:light-dark(#383838,#f2f2f2);--body:light-dark(#414141,#e1e1e1);--mute:light-dark(#626262,#ababab);--line:light-dark(#e1e1e1,#3a3a3a);--red:#dd3722;--redh:#b92b18;--focus:light-dark(#dd3722,#ffffff);--sn:light-dark(#1f5fa8,#8fc4ff);--rn:light-dark(#11707a,#5fd0d6);--fz:light-dark(#b92b18,#ff8a6b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--body);font:14px/1.7 Poppins,system-ui,"Segoe UI",sans-serif;overflow-x:clip}
+.topbar{background:#000;color:#fff}.topbar div{max-width:1240px;margin:auto;padding:14px 16px;display:flex;align-items:center;gap:12px;font:700 13px/1 Poppins,sans-serif;letter-spacing:.5px;text-transform:uppercase}
+.topbar img{height:28px;width:auto;display:block}.topbar i{font-style:normal;color:#979797}
+header,main{max-width:1240px;margin:auto;padding:20px 16px}
+h1{font:700 clamp(26px,4vw,34px)/1.2 Poppins,sans-serif;color:var(--ink);margin:8px 0}
+h2{font:600 15px/1.3 Poppins,sans-serif;text-transform:uppercase;letter-spacing:.3px;color:var(--ink);margin:0}
+p{color:var(--mute);margin:0 0 12px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+button,input,select{font:600 12.5px/1 Poppins,sans-serif;color:var(--body);background:var(--bg);border:1px solid var(--line);border-radius:0;min-height:44px;padding:0 16px}
+input{font-size:16px;font-weight:400}
+button{cursor:pointer;text-transform:uppercase}button.on{background:var(--red);color:#fff;border-color:var(--red)}button.on:hover{background:var(--redh)}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.card{background:var(--panel);padding:16px;margin:16px 0}
+.top{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{padding:6px 8px;text-align:center;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--mute);font-weight:600}td.m{text-align:left;color:var(--mute)}
+.sn{color:var(--sn);font-weight:600}.rn{color:var(--rn)}.fz{color:var(--fz);font-weight:600}td.tot{border-left:1px solid var(--line);font-weight:600}
+.t{display:inline-block;min-width:3.2em;padding:2px 6px;color:#202020;font-weight:600}
+.sp{font-size:12px;color:var(--mute)}.hi{color:var(--ink);font-weight:700}tr:has(td.m.hi){background:var(--bg)}td.m.hi{border-left:3px solid var(--red)}
+.del{min-height:32px;padding:0 10px}
+small{color:var(--mute);font-size:12px}
+#map{height:min(60vh,460px);background:var(--panel)}.leaflet-container{font:inherit}
+.mr{display:none}table.open .mr{display:table-row}table.open .mr:first-of-type td{border-top:2px solid var(--line)}
+.exp{margin-top:10px}details.menu{margin:8px 0}details.menu summary{cursor:pointer;min-height:44px;display:inline-flex;align-items:center;padding:0 12px;border:1px solid var(--line);background:var(--bg);font:600 12.5px/1 Poppins,sans-serif;text-transform:uppercase}
+.barw{background:var(--line);height:10px;width:100%;min-width:80px}.barw i{display:block;height:100%;background:var(--red)}
+td.l{text-align:left}#log{font-size:12px;color:var(--mute);white-space:pre-wrap}
+</style></head><body>
+<div class="topbar"><div><a href="./"><img src="logo-nordexpe-blanc.svg" alt="Nord Expé" height="28"></a><i>Fiabilité des modèles</i></div></div>
+<header>
+<h1>Quel modèle a eu raison l'hiver dernier ?</h1>
+<p>Les prévisions de chaque modèle, faites 1 jour et 3 jours d'avance, sont comparées aux précipitations mesurées chaque jour par 5 stations d'Environnement Canada, du 1er décembre 2025 au 31 mars 2026.</p>
+<div class="bar"><button id="go" class="on">Lancer le calcul</button><button id="apply" disabled>Utiliser ces poids sur le site</button><button id="reset">Revenir aux poids par défaut</button><a href="./" style="align-self:center;color:var(--body)">← Retour aux prévisions</a></div>
+<div id="log">Le calcul télécharge environ 1 minute de données.</div>
+</header>
+<main id="out"></main>
+<script>{
+const MODELS={
+gem_seamless:'GEM combiné (Canada)',gem_global:'GEM global 15 km (Canada)',gem_regional:'GEM régional 10 km (Canada)',gem_hrdps_continental:'HRDPS 2,5 km (Canada)',
+gfs_seamless:'GFS combiné (É.-U.)',gfs_global:'GFS global (É.-U.)',gfs_hrrr:'HRRR 3 km (É.-U.)',ncep_nbm_conus:'NBM (É.-U.)',ncep_nam_conus:'NAM 3 km (É.-U.)',gfs_graphcast025:'GraphCast IA (Google)',
+ecmwf_ifs025:'ECMWF IFS (Europe)',ecmwf_aifs025_single:'ECMWF AIFS IA (Europe)',icon_seamless:'ICON combiné (Allemagne)',icon_global:'ICON global (Allemagne)',
+meteofrance_seamless:'ARPEGE (France)',ukmo_seamless:'UKMO (Royaume-Uni)',jma_seamless:'JMA (Japon)',kma_seamless:'KMA (Corée)',cma_grapes_global:'GRAPES (Chine)',bom_access_global:'ACCESS (Australie)'};
+const ST={"L'ETAPE":[47.5622,-71.2289,"L'Étape"],"FORET MONTMORENCY RCS":[47.3228,-71.1483,'Forêt Montmorency'],"CHARLEVOIX (MRC)":[47.2842,-70.6375,'Charlevoix'],"MONT STE-ANNE":[47.0733,-70.9067,'Mont-Sainte-Anne'],"BAGOTVILLE A":[48.3333,-71.0,'Bagotville']};
+const D0='2025-12-01',D1='2026-03-31',ids=Object.keys(MODELS);
+const log=t=>document.getElementById('log').textContent=t;
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const f1=x=>x==null||isNaN(x)?'–':(Math.round(x*10)/10).toString().replace('.',',');
+let result=null;
+async function getJ(u){for(let t=0;t<4;t++){const r=await fetch(u);if(r.ok)return r.json();log('Service occupé, nouvel essai dans 20 s…');await sleep(20000)}throw new Error('service indisponible')}
+async function run(){
+ document.getElementById('go').disabled=true;document.getElementById('out').innerHTML='';
+ try{
+ log('Mesures des stations d’Environnement Canada…');
+ const obs={};let url=`https://api.weather.gc.ca/collections/climate-daily/items?bbox=-71.5,46.8,-69.8,48.8&datetime=${D0}/${D1}&limit=10000&f=json&properties=STATION_NAME,LOCAL_DATE,TOTAL_PRECIPITATION`;
+ const o=await getJ(url);
+ for(const f of o.features){const p=f.properties;if(ST[p.STATION_NAME]&&p.TOTAL_PRECIPITATION!=null)(obs[p.STATION_NAME]??={})[p.LOCAL_DATE.slice(0,10)]=p.TOTAL_PRECIPITATION}
+ const acc={};ids.forEach(m=>acc[m]={1:{e:0,n:0,ok:0},3:{e:0,n:0,ok:0}});
+ let k=0;const S=Object.keys(ST);
+ for(const s of S){const [la,lo]=ST[s];
+  for(const part of ids.map(m=>[m])){
+   log(`Anciennes prévisions : ${ST[s][2]}, ${MODELS[part[0]]} (${++k}/${S.length*ids.length})…`);
+   let j=null;for(let t=0;t<3&&!j;t++){try{const r=await fetch(`https://previous-runs-api.open-meteo.com/v1/forecast?latitude=${la}&longitude=${lo}&hourly=precipitation_previous_day1,precipitation_previous_day3&models=${part[0]}&start_date=${D0}&end_date=${D1}&timezone=America%2FToronto`);
+    if(r.status==429){log('Limite du service atteinte, pause de 60 s…');await sleep(60000);continue}
+    const x=await r.json();j=x.error||!x.hourly?false:x}catch(e){j=false}}
+   if(!j){await sleep(400);continue}
+   const h=j.hourly,t=h.time;
+   for(const m of part)for(const L of [1,3]){const a=h[`precipitation_previous_day${L}_${m}`];if(!a)continue;
+    const day={},cnt={};t.forEach((x,i)=>{if(a[i]==null)return;const d=x.slice(0,10);day[d]=(day[d]||0)+a[i];cnt[d]=(cnt[d]||0)+1});
+    for(const d in day){if(cnt[d]<24||obs[s]?.[d]==null)continue;const ob=obs[s][d],fc=day[d];acc[m][L].e+=Math.abs(fc-ob);acc[m][L].n++;if((fc>=1)==(ob>=1))acc[m][L].ok++}}
+   await sleep(600)}}
+ result=ids.map(m=>{const r={m};for(const L of [1,3]){const a=acc[m][L];r['mae'+L]=a.n?a.e/a.n:null;r['ok'+L]=a.n?a.ok/a.n:null;r['n'+L]=a.n}return r}).filter(r=>r.n1>=30||r.n3>=30);
+ const mean=L=>{const xs=result.map(r=>r['mae'+L]).filter(x=>x!=null&&r_ok(x));return xs.reduce((p,q)=>p+q,0)/xs.length};
+ function r_ok(x){return isFinite(x)}
+ const M1=mean(1),M3=mean(3);
+ const w=(x,M)=>x==null?null:Math.round(Math.min(2,Math.max(.3,(M/x)**2))*10)/10;
+ result.forEach(r=>{r.w1=w(r.mae1,M1);r.w3=w(r.mae3??r.mae1,M3)});
+ result.sort((a,b)=>(a.mae3??a.mae1+9)-(b.mae3??b.mae1+9));
+ const mx=Math.max(...result.flatMap(r=>[r.mae1||0,r.mae3||0]));
+ const nd=Object.values(obs).reduce((p,o)=>p+Object.keys(o).length,0);
+ document.getElementById('out').innerHTML=`<section class="card"><div class="top"><h2>Classement, du plus précis au moins précis</h2><small>${nd} jours mesurés aux 5 stations</small></div>
+ <div class="scroll"><table><tr><th class="l">Modèle</th><th>Erreur moyenne, 1 jour d'avance</th><th>Erreur moyenne, 3 jours d'avance</th><th>Jours bien prévus (pluie/neige oui ou non, 3 j)</th><th>Poids jours 1-2</th><th>Poids jours 3+</th></tr>
+ ${result.map(r=>`<tr><td class="l">${esc(MODELS[r.m])}</td>${[1,3].map(L=>`<td>${r['mae'+L]==null?'<span class="sp">pas de données</span>':`${f1(r['mae'+L])} mm<div class="barw"><i style="width:${r['mae'+L]/mx*100}%"></i></div>`}</td>`).join('')}<td>${r.ok3==null?'–':Math.round(r.ok3*100)+' %'}</td><td class="hi">×${f1(r.w1)}</td><td class="hi">×${f1(r.w3)}</td></tr>`).join('')}</table></div>
+ <p style="margin-top:12px">Erreur moyenne = écart moyen, en mm d'eau, entre la précipitation prévue et celle mesurée chaque jour (neige fondue comprise). Plus la barre est courte, mieux c'est. Poids = (erreur moyenne de tous les modèles ÷ erreur du modèle)², borné entre 0,3 et 2. Un seul hiver et 5 stations : les petits écarts entre modèles ne sont pas significatifs.</p></section>`;
+ log('Terminé.');document.getElementById('apply').disabled=false;
+ }catch(e){log('Le calcul a échoué : '+e.message+'. Réessaie plus tard.')}
+ document.getElementById('go').disabled=false;
+}
+document.getElementById('go').addEventListener('click',run);
+document.getElementById('apply').addEventListener('click',()=>{const W={};result.forEach(r=>W[r.m]=[r.w1??r.w3,r.w3]);try{localStorage.setItem('mq-wcalc',JSON.stringify(W));log('Poids enregistrés : la moyenne du site les utilise maintenant dans ce navigateur.')}catch(e){log('Impossible d’enregistrer dans ce navigateur.')}});
+document.getElementById('reset').addEventListener('click',()=>{try{localStorage.removeItem('mq-wcalc')}catch(e){}log('Poids par défaut rétablis.')});
+}</script></body></html>
