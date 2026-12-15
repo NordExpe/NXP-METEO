@@ -41,7 +41,13 @@ small{color:var(--mute)}
 <script>{
 try{
  const map=L.map('map').setView([47.9,-70.9],7);
- L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}',{attribution:'Fond de carte © Esri',maxZoom:12}).addTo(map);
+ const E='https://server.arcgisonline.com/ArcGIS/rest/services/';
+ const bases={'Topo Canada (RNCan)':L.tileLayer.wms('https://maps.geogratis.gc.ca/wms/toporama_fr',{layers:'WMS-Toporama',format:'image/png',version:'1.3.0',attribution:'Toporama © Ressources naturelles Canada',maxZoom:14}),
+  'Satellite':L.layerGroup([L.tileLayer(E+'World_Imagery/MapServer/tile/{z}/{y}/{x}',{attribution:'Imagerie © Esri',maxZoom:14}),L.tileLayer(E+'Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',{maxZoom:14})]),
+  'Topo Esri':L.tileLayer(E+'World_Topo_Map/MapServer/tile/{z}/{y}/{x}',{attribution:'Fond de carte © Esri',maxZoom:14})};
+ let bk='Topo Canada (RNCan)';try{bk=localStorage.getItem('mq-base')||bk}catch(e){} (bases[bk]||bases['Topo Canada (RNCan)']).addTo(map);
+ L.control.layers(bases,null,{collapsed:false}).addTo(map);
+ map.on('baselayerchange',e=>{try{localStorage.setItem('mq-base',e.name)}catch(x){};rad&&rad.bringToFront&&rad.bringToFront()});
  let lay='RADAR_1KM_RSNO',rad;
  const draw=()=>{if(rad)map.removeLayer(rad);rad=L.tileLayer.wms('https://geo.weather.gc.ca/geomet',{layers:lay,format:'image/png',transparent:true,version:'1.3.0',opacity:.75,_t:Date.now()}).addTo(map);document.getElementById('rt').lastChild&&0};
  draw();setInterval(draw,6*60e3);
