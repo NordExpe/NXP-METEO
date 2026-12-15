@@ -26,13 +26,15 @@ th{color:var(--mute);font-weight:600}td.m{text-align:left;color:var(--mute)}
 .del{min-height:32px;padding:0 10px;font-size:14px}
 small{color:var(--mute)}
 #map{height:min(60vh,460px);border-radius:12px;background:#121d45}.leaflet-container{font:inherit}
+.mr{display:none}table.open .mr{display:table-row}table.open .mr:first-of-type td{border-top:2px solid var(--line)}
+.exp{margin-top:10px}details.menu{margin:8px 0}details.menu summary{cursor:pointer;min-height:44px;display:inline-flex;align-items:center;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
 </style><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"></head><body>
 <header>
 <h1>Météo comparée, 7 jours</h1>
 <p>Neige en cm, pluie en mm, verglas signalé par le modèle. Chaque ligne est un modèle de prévision différent. Quand les modèles divergent, la prévision est incertaine : l'écart est marqué en jaune.</p>
 <div class="bar" id="vars"></div>
-<div class="bar" id="mods"></div>
-<form class="bar" id="add"><input id="n" placeholder="Nom de l'endroit" required><input id="la" placeholder="Latitude" inputmode="decimal" required size="9"><input id="lo" placeholder="Longitude" inputmode="decimal" required size="9"><button>Ajouter</button></form>
+<details class="menu"><summary id="msum">Modèles</summary><div class="bar" id="mods"></div></details>
+<details class="menu"><summary>Ajouter un endroit</summary><form class="bar" id="add"><input id="n" placeholder="Nom de l'endroit" required><input id="la" placeholder="Latitude" inputmode="decimal" required size="9"><input id="lo" placeholder="Longitude" inputmode="decimal" required size="9"><button>Ajouter</button></form></details>
 <small>Données : Open-Meteo, 20 modèles de 9 pays. Les modèles à haute résolution (HRDPS, HRRR, NAM) ne couvrent que 2 à 3 jours; un modèle sans donnée pour un endroit est caché. Le chiffre entre parenthèses = nombre de modèles dans la moyenne. Les coordonnées marquées « à confirmer » sont estimées.</small>
 </header>
 <section style="max-width:1240px;margin:auto;padding:0 16px"><div class="top"><h2>Radar en direct</h2><span class="bar" style="margin:0"><button data-r="RADAR_1KM_RSNO" class="on">Neige</button><button data-r="RADAR_1KM_RRAI">Pluie</button></span></div><div id="map"></div><small id="rt">Radar d'Environnement Canada (réseau qui inclut l'ancien radar McGill), mis à jour aux 6 minutes.</small></section>
@@ -46,7 +48,7 @@ try{
   'Satellite':L.layerGroup([L.tileLayer(E+'World_Imagery/MapServer/tile/{z}/{y}/{x}',{attribution:'Imagerie © Esri',maxZoom:14}),L.tileLayer(E+'Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',{maxZoom:14})]),
   'Topo Esri':L.tileLayer(E+'World_Topo_Map/MapServer/tile/{z}/{y}/{x}',{attribution:'Fond de carte © Esri',maxZoom:14})};
  let bk='Topo Canada (RNCan)';try{bk=localStorage.getItem('mq-base')||bk}catch(e){} (bases[bk]||bases['Topo Canada (RNCan)']).addTo(map);
- L.control.layers(bases,null,{collapsed:false}).addTo(map);
+ L.control.layers(bases,null,{collapsed:true}).addTo(map);
  map.on('baselayerchange',e=>{try{localStorage.setItem('mq-base',e.name)}catch(x){};rad&&rad.bringToFront&&rad.bringToFront()});
  let lay='RADAR_1KM_RSNO',rad;
  const draw=()=>{if(rad)map.removeLayer(rad);rad=L.tileLayer.wms('https://geo.weather.gc.ca/geomet',{layers:lay,format:'image/png',transparent:true,version:'1.3.0',opacity:.75,_t:Date.now()}).addTo(map);document.getElementById('rt').lastChild&&0};
@@ -79,6 +81,7 @@ const col=t=>{const s=[[-30,'#3b4fd8'],[-10,'#4fc1c6'],[5,'#f7e463'],[25,'#e8452
 const r=x=>x==null?'–':Math.round(x);
 function bars(){
  document.getElementById('vars').innerHTML=Object.entries(VARS).map(([k,l])=>`<button data-v="${k}" class="${k==v?'on':''}">${l}</button>`).join('');
+ document.getElementById('msum').textContent=`Modèles inclus dans la moyenne (${mods.length}/${Object.keys(MODELS).length})`;
  document.getElementById('mods').innerHTML=Object.entries(MODELS).map(([k,l])=>`<button data-m="${k}" class="${mods.includes(k)?'on':''}">${l}</button>`).join('');
 }
 let pend=null;
@@ -115,17 +118,19 @@ async function render(){
    const S=SUM.includes(v), u=v=='rain'||v=='tot'?' mm':' cm';
    const head=`<tr><th></th>${d.time.map(t=>`<th>${day(t)}</th>`).join('')}${S?'<th>Total 7 j</th>':''}</tr>`;
    const has=m=>d.time.some((_,j)=>d['temperature_2m_max_'+m]?.[j]!=null);
-   const rows=mods.filter(has).map(m=>`<tr><td class="m">${MODELS[m]}</td>${d.time.map((_,j)=>`<td>${cell(d,m,j)}</td>`).join('')}${S?`<td class="tot">${tot(d,m)==null?'<span class="sp">court terme</span>':f1(tot(d,m))+u}</td>`:''}</tr>`).join('');
+   const rows=mods.filter(has).map(m=>`<tr class="mr"><td class="m">${MODELS[m]}</td>${d.time.map((_,j)=>`<td>${cell(d,m,j)}</td>`).join('')}${S?`<td class="tot">${tot(d,m)==null?'<span class="sp">court terme</span>':f1(tot(d,m))+u}</td>`:''}</tr>`).join('');
    const key=KEY[v];
-   const avg=`<tr><td class="m hi">Moyenne des modèles</td>${d.time.map((_,j)=>{const xs=mods.map(m=>d[key+'_'+m]?.[j]).filter(x=>x!=null);if(!xs.length)return '<td>–</td>';const a=xs.reduce((p,q)=>p+q)/xs.length;return `<td class="hi">${v=='t'?r(a)+'°':f1(a)} <span class="sp">(${xs.length})</span></td>`}).join('')}</tr>`;
+   const avg=`<tr><td class="m hi">Moyenne de tous les modèles</td>${d.time.map((_,j)=>{const xs=mods.map(m=>d[key+'_'+m]?.[j]).filter(x=>x!=null);if(!xs.length)return '<td>–</td>';const a=xs.reduce((p,q)=>p+q)/xs.length;return `<td class="hi">${v=='t'?r(a)+'°':f1(a)} <span class="sp">(${xs.length})</span></td>`}).join('')}</tr>`;
    const tt=mods.map(m=>tot(d,m)).filter(x=>x!=null), tAvg=tt.length?`<td class="tot hi">${f1(tt.reduce((p,q)=>p+q)/tt.length)+u}</td>`:'<td>–</td>', tSp=tt.length>1?`<td class="tot">${f1(Math.min(...tt))}–${f1(Math.max(...tt))}${u}</td>`:'<td>–</td>';
    const fz=v=='hiver'?`<tr><td class="m">Modèles qui voient du verglas</td>${d.time.map((_,j)=>{const ms=mods.filter(has),n=ms.filter(m=>FZ.includes(d['weather_code_'+m]?.[j])).length;return `<td class="${n?'fz':'sp'}">${n}/${ms.length}</td>`}).join('')}<td></td></tr>`:'';
    const sp=`<tr><td class="m">Écart entre modèles (min–max)</td>${d.time.map((_,j)=>`<td>${spread(d,j)}</td>`).join('')}${S?tSp:''}</tr>`;
-   const div=document.createElement('div');div.className='scroll';div.innerHTML=`<table>${head}${rows}${avg.replace(/<\/tr>$/,S?tAvg+'</tr>':'</tr>')}${fz}${sp}</table>`;box.replaceWith(div);
+   const div=document.createElement('div');div.className='scroll';div.innerHTML=`<table class="${open.has(i)?'open':''}">${head}${avg.replace(/<\/tr>$/,S?tAvg+'</tr>':'</tr>')}${fz}${sp}${rows}</table><button class="exp" data-x="${i}">${open.has(i)?'Réduire':'Voir les '+mods.filter(has).length+' modèles'}</button>`;box.replaceWith(div);
   }catch(e){box.textContent='Erreur de chargement : '+e.message}
  });
 }
+const open=new Set();
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.x){const i=+b.dataset.x,t=b.previousElementSibling;open.has(i)?open.delete(i):open.add(i);t.classList.toggle('open');b.textContent=open.has(i)?'Réduire':'Voir les '+t.querySelectorAll('.mr').length+' modèles';return}
  if(b.dataset.v){v=b.dataset.v;ls('mq-var2',v);render()}
  if(b.dataset.m){const m=b.dataset.m;mods=mods.includes(m)?mods.filter(x=>x!=m):[...mods,m];ls('mq-mods2',mods);render()}
  if(b.dataset.d){places.splice(+b.dataset.d,1);ls('mq-places',places);render()}});
