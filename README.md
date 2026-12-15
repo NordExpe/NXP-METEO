@@ -4,4 +4,4 @@ Comparaison des prévisions météo (20 modèles) et radar en direct pour des en
 
 Ouvrir `index.html` dans un navigateur, ou via GitHub Pages.
 
-Données : Open-Meteo (modèles), Environnement Canada GeoMet (radar), fond de carte © OpenStreetMap / © CARTO.
+Données : Open-Meteo (modèles), Environnement Canada GeoMet (radar), fond de carte © Esri.
