@@ -36,11 +36,11 @@ small{color:var(--mute);font-size:12px}
 <div class="topbar"><div><img src="logo-nordexpe-blanc.svg" alt="Nord Expé" height="28"><i>Météo</i><a href="fiabilite.html" style="margin-left:auto;color:#fff">Fiabilité des modèles</a></div></div>
 <header>
 <h1>Météo comparée, 7 jours</h1>
-<p>La moyenne donne plus de poids aux modèles les plus fiables (ECMWF, AIFS, UKMO, et HRDPS les 2 premiers jours); le poids de chaque modèle est affiché à côté de son nom. Neige en cm, pluie en mm, verglas signalé par le modèle. Chaque ligne est un modèle de prévision différent. Quand les modèles divergent, la prévision est incertaine : l'écart entre le plus bas et le plus haut est indiqué sous la moyenne.</p>
+<p>La moyenne donne plus de poids aux modèles les plus fiables (GEM et HRDPS du Canada en tête); le poids de chaque modèle est affiché à côté de son nom. Neige en cm, pluie en mm, verglas signalé par le modèle. Chaque ligne est un modèle de prévision différent. Quand les modèles divergent, la prévision est incertaine : l'écart entre le plus bas et le plus haut est indiqué sous la moyenne.</p>
 <div class="bar" id="vars"></div>
 <details class="menu"><summary id="msum">Modèles</summary><div class="bar" id="mods"></div></details>
 <details class="menu"><summary>Ajouter un endroit</summary><form class="bar" id="add"><input id="n" placeholder="Nom de l'endroit" required><input id="la" placeholder="Latitude" inputmode="decimal" required size="9"><input id="lo" placeholder="Longitude" inputmode="decimal" required size="9"><button>Ajouter</button></form></details>
-<small>Données : Open-Meteo, 20 modèles de 9 pays. Les modèles à haute résolution (HRDPS, HRRR, NAM) ne couvrent que 2 à 3 jours; un modèle sans donnée pour un endroit est caché. Le chiffre entre parenthèses = nombre de modèles dans la moyenne.</small>
+<small>Données : Open-Meteo, 14 modèles (Canada, États-Unis, Japon, Corée, Chine, Australie); les modèles européens sont exclus. « 0 » = le modèle ne prévoit rien; « n/d » = le modèle ne prévoit pas si loin. Les modèles à haute résolution (HRDPS, HRRR, NAM) ne couvrent que 2 à 3 jours; un modèle sans donnée pour un endroit est caché. Le chiffre entre parenthèses = nombre de modèles dans la moyenne.</small>
 </header>
 <section style="max-width:1240px;margin:auto;padding:0 16px"><div class="top"><h2>Radar en direct</h2><span class="bar" style="margin:0"><button data-r="RADAR_1KM_RSNO" class="on">Neige</button><button data-r="RADAR_1KM_RRAI">Pluie</button></span></div><div id="map"></div><small id="rt">Radar d'Environnement Canada (réseau qui inclut l'ancien radar McGill), mis à jour aux 6 minutes.</small></section>
 <main id="out"><p>Chargement…</p></main>
@@ -66,8 +66,7 @@ try{
 const MODELS={
 gem_seamless:'GEM combiné (Canada)',gem_global:'GEM global 15 km (Canada)',gem_regional:'GEM régional 10 km (Canada)',gem_hrdps_continental:'HRDPS 2,5 km (Canada)',
 gfs_seamless:'GFS combiné (É.-U.)',gfs_global:'GFS global (É.-U.)',gfs_hrrr:'HRRR 3 km (É.-U.)',ncep_nbm_conus:'NBM (É.-U.)',ncep_nam_conus:'NAM 3 km (É.-U.)',gfs_graphcast025:'GraphCast IA (Google)',
-ecmwf_ifs025:'ECMWF IFS (Europe)',ecmwf_aifs025_single:'ECMWF AIFS IA (Europe)',icon_seamless:'ICON combiné (Allemagne)',icon_global:'ICON global (Allemagne)',
-meteofrance_seamless:'ARPEGE (France)',ukmo_seamless:'UKMO (Royaume-Uni)',jma_seamless:'JMA (Japon)',kma_seamless:'KMA (Corée)',cma_grapes_global:'GRAPES (Chine)',bom_access_global:'ACCESS (Australie)'};
+jma_seamless:'JMA (Japon)',kma_seamless:'KMA (Corée)',cma_grapes_global:'GRAPES (Chine)',bom_access_global:'ACCESS (Australie)'};
 // Poids de fiabilité [jours 1-2, jours 3+]. Voir README pour les sources.
 const W={ecmwf_aifs025_single:[1.5,1.6],ecmwf_ifs025:[1.4,1.5],ukmo_seamless:[1.2,1.3],gfs_graphcast025:[1.1,1.2],ncep_nbm_conus:[1.2,1.1],
 gem_hrdps_continental:[1.6,1],gem_regional:[1.3,1.1],gem_global:[1.2,1.2],gem_seamless:[.5,.5],icon_global:[0.9,0.9],icon_seamless:[.5,.5],
@@ -108,12 +107,12 @@ const day=s=>{const [y,m,d]=s.split('-');return new Date(y,m-1,d).toLocaleDateSt
 const f1=x=>(Math.round(x*10)/10).toString().replace('.',',');
 function cell(d,m,i){
  const g=x=>d[x+'_'+m]?.[i];
- if(v=='t'){const a=g('temperature_2m_max'),b=g('temperature_2m_min');return a==null?'–':`<span class="t" style="background:${col(a)}">${r(a)}°</span> <span class="sp">${r(b)}°</span>`}
- if(v=='hiver'){const sn=g('snowfall_sum'),rn=g('rain_sum'),wc=g('weather_code');if(sn==null&&rn==null)return '–';
+ if(v=='t'){const a=g('temperature_2m_max'),b=g('temperature_2m_min');return a==null?'<span class="sp">n/d</span>':`<span class="t" style="background:${col(a)}">${r(a)}°</span> <span class="sp">${r(b)}°</span>`}
+ if(v=='hiver'){const sn=g('snowfall_sum'),rn=g('rain_sum'),wc=g('weather_code');if(sn==null&&rn==null)return '<span class="sp">n/d</span>';
   let o=[];if(sn>=0.5)o.push(`<span class="sn">${f1(sn)} cm</span>`);if(rn>=0.5)o.push(`<span class="rn">${f1(rn)} mm</span>`);if(FZ.includes(wc))o.push('<span class="fz">verglas</span>');
-  return o.join('<br>')||'<span class="sp">—</span>'}
+  return o.join('<br>')||'<span class="sp">0</span>'}
  const x=g(KEY[v]);
- return x==null?'–':SUM.includes(v)&&x<0.5?'<span class="sp">0</span>':f1(x);
+ return x==null?'<span class="sp">n/d</span>':SUM.includes(v)&&x<0.5?'<span class="sp">0</span>':f1(x);
 }
 function tot(d,m){const xs=d[KEY[v]+'_'+m];if(!xs||xs.some(x=>x==null))return null;return xs.reduce((p,q)=>p+q,0)}
 function spread(d,i){
