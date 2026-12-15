@@ -1,37 +1,42 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Météo comparée — Québec</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@800&family=Red+Hat+Text:wght@400;600&display=swap">
+<title>Nord Expé — Météo</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap">
 <style>
-:root{color-scheme:dark;--bg:#0b1433;--panel:#121d45;--ink:#eef1ff;--mute:#9aa5d6;--line:#253170;--acc:#f7e463}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#202020);--panel:light-dark(#f2f2f2,#262626);--ink:light-dark(#383838,#f2f2f2);--body:light-dark(#414141,#e1e1e1);--mute:light-dark(#626262,#ababab);--line:light-dark(#e1e1e1,#3a3a3a);--red:#dd3722;--redh:#b92b18;--focus:light-dark(#dd3722,#ffffff);--sn:light-dark(#1f5fa8,#8fc4ff);--rn:light-dark(#11707a,#5fd0d6);--fz:light-dark(#b92b18,#ff8a6b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--body);font:14px/1.7 Poppins,system-ui,"Segoe UI",sans-serif;overflow-x:clip}
+.topbar{background:#000;color:#fff}.topbar div{max-width:1240px;margin:auto;padding:14px 16px;display:flex;align-items:center;gap:12px;font:700 13px/1 Poppins,sans-serif;letter-spacing:.5px;text-transform:uppercase}
+.topbar b{font-weight:800;font-size:20px;letter-spacing:0}.topbar b span{color:#fc1323}.topbar i{font-style:normal;color:#979797}
 header,main{max-width:1240px;margin:auto;padding:20px 16px}
-h1{font:800 clamp(30px,5vw,48px)/1.05 "Red Hat Display",sans-serif;margin:0 0 8px}
-h2{font:800 24px/1.1 "Red Hat Display",sans-serif;margin:0}
+h1{font:700 clamp(26px,4vw,34px)/1.2 Poppins,sans-serif;color:var(--ink);margin:8px 0}
+h2{font:600 15px/1.3 Poppins,sans-serif;text-transform:uppercase;letter-spacing:.3px;color:var(--ink);margin:0}
 p{color:var(--mute);margin:0 0 12px}
 .bar{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
-button,input,select{font:inherit;font-size:16px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 12px}
-button{cursor:pointer}button.on{background:var(--acc);color:#0b1433;border-color:var(--acc);font-weight:600}
-:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-.card{background:var(--panel);border-radius:12px;padding:16px;margin:16px 0}
+button,input,select{font:600 12.5px/1 Poppins,sans-serif;color:var(--body);background:var(--bg);border:1px solid var(--line);border-radius:0;min-height:44px;padding:0 16px}
+input{font-size:16px;font-weight:400}
+button{cursor:pointer;text-transform:uppercase}button.on{background:var(--red);color:#fff;border-color:var(--red)}button.on:hover{background:var(--redh)}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.card{background:var(--panel);padding:16px;margin:16px 0}
 .top{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px;margin-bottom:10px}
 .scroll{overflow-x:auto}
-table{border-collapse:collapse;width:100%;font-size:14px}
+table{border-collapse:collapse;width:100%;font-size:13px}
 th,td{padding:6px 8px;text-align:center;border-bottom:1px solid var(--line);white-space:nowrap}
 th{color:var(--mute);font-weight:600}td.m{text-align:left;color:var(--mute)}
-.sn{color:#8fd3ff;font-weight:600}.rn{color:#4fc1c6}.fz{color:#ff8a6b;font-weight:600}td.tot{border-left:1px solid var(--line);font-weight:600}
-.t{display:inline-block;min-width:3.2em;border-radius:6px;padding:2px 6px;color:#0b1433;font-weight:600}
-.sp{font-size:12px;color:var(--mute)}.hi{color:var(--acc);font-weight:600}
-.del{min-height:32px;padding:0 10px;font-size:14px}
-small{color:var(--mute)}
-#map{height:min(60vh,460px);border-radius:12px;background:#121d45}.leaflet-container{font:inherit}
+.sn{color:var(--sn);font-weight:600}.rn{color:var(--rn)}.fz{color:var(--fz);font-weight:600}td.tot{border-left:1px solid var(--line);font-weight:600}
+.t{display:inline-block;min-width:3.2em;padding:2px 6px;color:#202020;font-weight:600}
+.sp{font-size:12px;color:var(--mute)}.hi{color:var(--ink);font-weight:700}tr:has(td.m.hi){background:var(--bg)}td.m.hi{border-left:3px solid var(--red)}
+.del{min-height:32px;padding:0 10px}
+small{color:var(--mute);font-size:12px}
+#map{height:min(60vh,460px);background:var(--panel)}.leaflet-container{font:inherit}
 .mr{display:none}table.open .mr{display:table-row}table.open .mr:first-of-type td{border-top:2px solid var(--line)}
-.exp{margin-top:10px}details.menu{margin:8px 0}details.menu summary{cursor:pointer;min-height:44px;display:inline-flex;align-items:center;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+.exp{margin-top:10px}details.menu{margin:8px 0}details.menu summary{cursor:pointer;min-height:44px;display:inline-flex;align-items:center;padding:0 12px;border:1px solid var(--line);background:var(--bg);font:600 12.5px/1 Poppins,sans-serif;text-transform:uppercase}
 </style><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"></head><body>
+<div class="topbar"><div><b>NORD E<span>XP</span>É</b><i>Météo</i></div></div>
 <header>
 <h1>Météo comparée, 7 jours</h1>
-<p>Neige en cm, pluie en mm, verglas signalé par le modèle. Chaque ligne est un modèle de prévision différent. Quand les modèles divergent, la prévision est incertaine : l'écart est marqué en jaune.</p>
+<p>Neige en cm, pluie en mm, verglas signalé par le modèle. Chaque ligne est un modèle de prévision différent. Quand les modèles divergent, la prévision est incertaine : l'écart entre le plus bas et le plus haut est indiqué sous la moyenne.</p>
 <div class="bar" id="vars"></div>
 <details class="menu"><summary id="msum">Modèles</summary><div class="bar" id="mods"></div></details>
 <details class="menu"><summary>Ajouter un endroit</summary><form class="bar" id="add"><input id="n" placeholder="Nom de l'endroit" required><input id="la" placeholder="Latitude" inputmode="decimal" required size="9"><input id="lo" placeholder="Longitude" inputmode="decimal" required size="9"><button>Ajouter</button></form></details>
@@ -54,7 +59,7 @@ try{
  const draw=()=>{if(rad)map.removeLayer(rad);rad=L.tileLayer.wms('https://geo.weather.gc.ca/geomet',{layers:lay,format:'image/png',transparent:true,version:'1.3.0',opacity:.75,_t:Date.now()}).addTo(map);document.getElementById('rt').lastChild&&0};
  draw();setInterval(draw,6*60e3);
  (JSON.parse(localStorage.getItem('mq-places')||'null')||[{n:'La Malbaie',la:47.655,lo:-70.153},{n:'Sainte-Brigitte-de-Laval',la:46.99,lo:-71.2},{n:'Parc des Grands-Jardins',la:47.68,lo:-70.85},{n:'Tour du Nord (à confirmer)',la:47.5,lo:-71.1},{n:"L'Étape",la:47.56,lo:-71.22},{n:'Monts-Valin',la:48.6,lo:-70.83}])
-  .forEach(p=>L.circleMarker([p.la,p.lo],{radius:6,color:'#0b1433',weight:2,fillColor:'#f7e463',fillOpacity:1}).bindTooltip(p.n,{permanent:true,direction:'right'}).addTo(map));
+  .forEach(p=>L.circleMarker([p.la,p.lo],{radius:6,color:'#ffffff',weight:2,fillColor:'#dd3722',fillOpacity:1}).bindTooltip(p.n,{permanent:true,direction:'right'}).addTo(map));
  document.addEventListener('click',e=>{const b=e.target.closest('button[data-r]');if(!b)return;lay=b.dataset.r;document.querySelectorAll('button[data-r]').forEach(x=>x.classList.toggle('on',x==b));draw()});
 }catch(e){document.getElementById('map').textContent='Radar indisponible : '+e.message}
 }</script>
