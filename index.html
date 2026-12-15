@@ -40,7 +40,7 @@ small{color:var(--mute);font-size:12px}
 <div class="bar" id="vars"></div>
 <details class="menu"><summary id="msum">Modèles</summary><div class="bar" id="mods"></div></details>
 <details class="menu"><summary>Ajouter un endroit</summary><form class="bar" id="add"><input id="n" placeholder="Nom de l'endroit" required><input id="la" placeholder="Latitude" inputmode="decimal" required size="9"><input id="lo" placeholder="Longitude" inputmode="decimal" required size="9"><button>Ajouter</button></form></details>
-<small>Données : Open-Meteo, 16 modèles (Canada, États-Unis, ECMWF européen, Japon, Corée, Chine, Australie). « 0 » = le modèle ne prévoit rien; « n/d » = le modèle ne prévoit pas si loin. Les modèles à haute résolution (HRDPS, HRRR, NAM) ne couvrent que 2 à 3 jours; un modèle sans donnée pour un endroit est caché. Le chiffre entre parenthèses = nombre de modèles dans la moyenne.</small>
+<small>Données : Open-Meteo, 12 modèles (Canada, États-Unis, ECMWF européen). « 0 » = le modèle ne prévoit rien; « n/d » = le modèle ne prévoit pas si loin. Les modèles à haute résolution (HRDPS, HRRR, NAM) ne couvrent que 2 à 3 jours; un modèle sans donnée pour un endroit est caché. Le chiffre entre parenthèses = nombre de modèles dans la moyenne.</small>
 </header>
 <section style="max-width:1240px;margin:auto;padding:0 16px"><div class="top"><h2>Radar en direct</h2><span class="bar" style="margin:0"><button data-r="RADAR_1KM_RSNO" class="on">Neige</button><button data-r="RADAR_1KM_RRAI">Pluie</button></span></div><div id="map"></div><small id="rt">Radar d'Environnement Canada (réseau qui inclut l'ancien radar McGill), mis à jour aux 6 minutes.</small></section>
 <main id="out"><p>Chargement…</p></main>
@@ -66,8 +66,7 @@ try{
 const MODELS={
 gem_seamless:'GEM combiné (Canada)',gem_global:'GEM global 15 km (Canada)',gem_regional:'GEM régional 10 km (Canada)',gem_hrdps_continental:'HRDPS 2,5 km (Canada)',
 gfs_seamless:'GFS combiné (É.-U.)',gfs_global:'GFS global (É.-U.)',gfs_hrrr:'HRRR 3 km (É.-U.)',ncep_nbm_conus:'NBM (É.-U.)',ncep_nam_conus:'NAM 3 km (É.-U.)',gfs_graphcast025:'GraphCast IA (Google)',
-ecmwf_ifs025:'ECMWF IFS (Europe)',ecmwf_aifs025_single:'ECMWF AIFS IA (Europe)',
-jma_seamless:'JMA (Japon)',kma_seamless:'KMA (Corée)',cma_grapes_global:'GRAPES (Chine)',bom_access_global:'ACCESS (Australie)'};
+ecmwf_ifs025:'ECMWF IFS (Europe)',ecmwf_aifs025_single:'ECMWF AIFS IA (Europe)',};
 // Poids de fiabilité [jours 1-2, jours 3+]. Voir README pour les sources.
 const W={ecmwf_aifs025_single:[1.5,1.6],ecmwf_ifs025:[1.4,1.5],ukmo_seamless:[1.2,1.3],gfs_graphcast025:[1.1,1.2],ncep_nbm_conus:[1.2,1.1],
 gem_hrdps_continental:[1.6,1],gem_regional:[1.3,1.1],gem_global:[1.2,1.2],gem_seamless:[.5,.5],icon_global:[0.9,0.9],icon_seamless:[.5,.5],
@@ -101,7 +100,8 @@ let pend=null;
 function fetchAll(){
  const need=places.filter(p=>!data[p.la+','+p.lo]); if(!need.length)return Promise.resolve();
  const u=`https://api.open-meteo.com/v1/forecast?latitude=${need.map(p=>p.la)}&longitude=${need.map(p=>p.lo)}&daily=temperature_2m_max,temperature_2m_min,snowfall_sum,precipitation_sum,rain_sum,weather_code,wind_speed_10m_max&models=${Object.keys(MODELS).join(',')}&timezone=America%2FToronto&forecast_days=7`;
- return fetch(u).then(x=>x.json()).then(j=>{if(j.error)throw new Error(j.reason);[].concat(j).forEach((r,i)=>data[need[i].la+','+need[i].lo]=r.daily)});
+ const ac=new AbortController(),to=setTimeout(()=>ac.abort(),30000);
+ return fetch(u,{signal:ac.signal}).then(x=>x.json()).finally(()=>clearTimeout(to)).catch(e=>{throw new Error(e.name=='AbortError'?'le service météo ne répond pas (30 s)':'le service météo est inaccessible')}).then(j=>{if(j.error)throw new Error(/limit/i.test(j.reason)?'limite de requêtes du service météo atteinte pour ce réseau; réessaie dans une heure ou demain':j.reason);[].concat(j).forEach((r,i)=>data[need[i].la+','+need[i].lo]=r.daily)});
 }
 async function load(p){const k=p.la+','+p.lo;if(!data[k])await (pend||=fetchAll().finally(()=>pend=null));if(!data[k])throw new Error('aucune donnée');return data[k]}
 const day=s=>{const [y,m,d]=s.split('-');return new Date(y,m-1,d).toLocaleDateString('fr-CA',{weekday:'short',day:'numeric'})};
@@ -138,7 +138,7 @@ async function render(){
    const fz=v=='hiver'?`<tr><td class="m">Modèles qui voient du verglas</td>${d.time.map((_,j)=>{const ms=mods.filter(has),n=ms.filter(m=>FZ.includes(d['weather_code_'+m]?.[j])).length;return `<td class="${n?'fz':'sp'}">${n}/${ms.length}</td>`}).join('')}<td></td></tr>`:'';
    const sp=`<tr><td class="m">Écart entre modèles (min–max)</td>${d.time.map((_,j)=>`<td>${spread(d,j)}</td>`).join('')}${S?tSp:''}</tr>`;
    const div=document.createElement('div');div.className='scroll';div.innerHTML=`<table class="${open.has(i)?'open':''}">${head}${avg.replace(/<\/tr>$/,S?tAvg+'</tr>':'</tr>')}${fz}${sp}${rows}</table><button class="exp" data-x="${i}">${open.has(i)?'Réduire':'Voir les '+mods.filter(has).length+' modèles'}</button>`;box.replaceWith(div);
-  }catch(e){box.textContent='Erreur de chargement : '+e.message}
+  }catch(e){box.innerHTML='';box.append('Erreur de chargement : '+e.message+'. ');const b=document.createElement('button');b.textContent='Réessayer';b.onclick=()=>render();box.append(b)}
  });
 }
 const open=new Set();
