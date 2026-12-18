@@ -126,7 +126,7 @@ function dessine(dedans){
     pages('r'+s.n,$('p','gros',bon?'Oui !':r[2]===0?'Raté':'Trop tard'),$('p','qt',bon?(r[3]?'+ '+r[3]+' points':'Question de pratique : pas de points'):'Bonne réponse : '+'ABCD'[s.a]+'. '+s.o[s.a]),st);
   }else if(s.ph==='fin'&&r){
     const g=r[4]>=26?'Chef d’expédition':r[4]>=19?'Guide':r[4]>=10?'Pilote':'Passager';cl=r[1]<=3?'ok':'';
-    const st=$('div','st');[[r[0],'points'],[r[4]+' / 29','bonnes réponses']].forEach(([a,b])=>{const d=$('div');d.append($('b','',String(a)),$('span','',b));st.append(d)});
+    const st=$('div','st');[[r[0],'points'],[r[4]+' / 39','bonnes réponses']].forEach(([a,b])=>{const d=$('div');d.append($('b','',String(a)),$('span','',b));st.append(d)});
     pages('fin',$('p','gros',r[1]+(r[1]===1?'re':'e')+' place'),$('h1','',g),st,$('p','','Bonne saison, et soyez prudents !'));
   }else if(s.ph==='pre')pages('pre'+s.n,$('h1','','Préparez-vous…'),$('p','','La question est à la télé. Les choix arrivent ici.'));
   else if(!dedans)pages('entre',$('h1','','On vous inscrit…'));
